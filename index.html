@@ -97,6 +97,10 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
   <details>
     <summary>Einstellungen</summary>
     <div class="set">
+      <span style="grid-column:1/-1">Hublänge (z. B. für The Handy 2 Pro)</span>
+      <button id="calBtn" style="grid-column:1/-1">Hublänge kalibrieren</button>
+      <span id="calRes" style="grid-column:1/-1;color:var(--mute);font-size:13px"></span>
+      <button id="calReset" style="grid-column:1/-1;min-height:40px;font-size:14px">Kalibrierung zurücksetzen</button>
       <span>Hub min</span><output id="oMin">0 %</output>
       <input id="sMin" type="range" min="0" max="95" value="0">
       <span>Hub max</span><output id="oMax">100 %</output>
@@ -179,6 +183,8 @@ async function connect(){
     await api('PUT', '/mode', { mode: 2 });           // HDSP = direkte Positionssteuerung
     await api('PUT', '/slide', { min: 0, max: 100 }); // volle Hublänge, Begrenzung machen wir selbst
     store.set('handyKey', $('remember').checked ? key : null);
+    try { S.cal = JSON.parse(store.get('hm_cal_' + key)) || null; } catch { S.cal = null; }
+    showCal();
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     setStatus('Verbunden · bereit', 'ok');
     S.running = true; S.sent = null;
@@ -190,7 +196,7 @@ async function connect(){
 }
 
 async function stopDevice(){
-  S.running = false;
+  S.running = false; S.abortCal = true;
   setMode('finger');
   try {
     await api('PUT', '/mode', { mode: 0 });  // HAMP
@@ -211,6 +217,89 @@ async function resume(){
 
 // ---------- Senden ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Position 0–100 anfahren. Nach einer Kalibrierung mit längerem Hub in Millimetern (xat),
+// sonst in Prozent (xpt). Neuere Firmware erwartet Prozent als Anteil 0–1, ältere als 0–100.
+function moveTo(pos, dur){
+  const body = { duration: Math.round(dur), stopOnTarget: true, immediateResponse: true };
+  if (S.cal && S.cal.useAbs) {
+    body.position = Math.round((S.cal.lo + (S.cal.hi - S.cal.lo) * pos / 100) * 10) / 10;
+    return api('PUT', '/hdsp/xat', body);
+  }
+  body.position = S.fraction ? Math.round(pos) / 100 : pos;
+  return api('PUT', '/hdsp/xpt', body);
+}
+
+// ---------- Kalibrierung ----------
+async function readState(){
+  const { data } = await api('GET', '/slider/state');
+  const pct = typeof data.position === 'number' ? (S.fraction ? data.position * 100 : data.position) : null;
+  const mm = typeof data.positionAbsolute === 'number' ? data.positionAbsolute : null;
+  return { pct, mm };
+}
+async function waitStill(maxMs = 5000){
+  let prev = null, same = 0, s = null;
+  const t0 = performance.now();
+  while (performance.now() - t0 < maxMs) {
+    if (S.abortCal) throw new Error('Kalibrierung abgebrochen');
+    await sleep(250);
+    s = await readState();
+    const v = s.mm ?? s.pct;
+    if (prev != null && v != null && Math.abs(v - prev) < 0.5) { if (++same >= 2) break; } else same = 0;
+    prev = v;
+  }
+  return s;
+}
+async function absTo(mm){
+  await api('PUT', '/hdsp/xat', { position: Math.round(mm * 10) / 10, duration: 500, stopOnTarget: true, immediateResponse: true });
+  return waitStill();
+}
+async function calibrate(){
+  if (S.calibrating) return;
+  S.calibrating = true; S.abortCal = false;
+  const btn = $('calBtn'), out = $('calRes');
+  btn.disabled = true; btn.textContent = 'Kalibriere …';
+  setStatus('Kalibrierung läuft – Gerät fährt den Hub ab', '');
+  try {
+    if (!S.running) { await api('PUT', '/mode', { mode: 2 }); S.running = true; sendLoop(); }
+    const savedCal = S.cal; S.cal = null;
+    out.textContent = 'Fahre nach ganz unten …';
+    await moveTo(0, 1500); const a = await waitStill();
+    out.textContent = 'Fahre nach ganz oben …';
+    await moveTo(100, 2500); const b = await waitStill();
+    if (a.mm == null || b.mm == null) {
+      S.cal = savedCal;
+      out.textContent = 'Dein Gerät meldet keine Millimeter-Werte. Es fährt aber in Prozent bereits seinen eigenen vollen Hub.';
+      return;
+    }
+    let hi = b.mm, lo = a.mm;
+    out.textContent = 'Prüfe, ob der Schlitten noch weiter nach oben kann …';
+    try {
+      for (let i = 0; i < 14; i++) { const s = await absTo(hi + 5); if (s.mm != null && s.mm > hi + 1) hi = s.mm; else break; }
+      out.textContent = 'Prüfe, ob der Schlitten noch weiter nach unten kann …';
+      for (let i = 0; i < 14 && lo > 0; i++) { const s = await absTo(Math.max(0, lo - 5)); if (s.mm != null && s.mm < lo - 1) lo = s.mm; else break; }
+    } catch (e) { if (S.abortCal) throw e; } // Gerät kennt xat nicht: Prozent-Bereich gilt
+    const useAbs = (hi - lo) > (b.mm - a.mm) + 3;
+    S.cal = { lo, hi, useAbs, pctLen: b.mm - a.mm };
+    store.set('hm_cal_' + S.key, JSON.stringify(S.cal));
+    await moveTo(50, 1200);
+    showCal();
+  } catch (e) {
+    out.textContent = 'Kalibrierung fehlgeschlagen: ' + e.message;
+  } finally {
+    S.calibrating = false; S.sent = null;
+    btn.disabled = false; btn.textContent = 'Hublänge kalibrieren';
+    if (S.running) setStatus('Verbunden · bereit', 'ok');
+  }
+}
+function showCal(){
+  const c = S.cal, out = $('calRes');
+  if (!c) { out.textContent = 'Noch nicht kalibriert. Es wird der Standard-Hub des Geräts genutzt.'; return; }
+  const len = (c.hi - c.lo).toFixed(0);
+  out.textContent = c.useAbs
+    ? `Gemessener Hub: ${len} mm (vorher nutzbar: ${c.pctLen.toFixed(0)} mm). Ab jetzt wird der volle Hub verwendet.`
+    : `Gemessener Hub: ${len} mm. Das Gerät nutzt bereits seinen vollen Hub.`;
+}
 function mapped(p){ // logische Position -> physische Position inkl. Hubbereich & Umkehr
   let v = S.invert ? 100 - p : p;
   return Math.round(S.min + (S.max - S.min) * v / 100);
@@ -220,13 +309,12 @@ async function sendLoop(){
   while (S.running) {
     const now = performance.now();
     if (now < S.backoff) { await sleep(S.backoff - now); continue; }
+    if (S.calibrating) { await sleep(100); continue; }
     const pos = mapped(S.target);
     if (S.sent === null || Math.abs(pos - S.sent) >= 1) {
       const dur = Math.round(clamp(now - S.sentAt, S.rate, 600));
       try {
-        // Neuere Firmware erwartet die Position als Anteil 0–1 (0,37 = 37 %), ältere als 0–100
-        const apiPos = S.fraction ? Math.round(pos) / 100 : pos;
-        const { rtt } = await api('PUT', '/hdsp/xpt', { position: apiPos, duration: dur, stopOnTarget: true, immediateResponse: true });
+        const { rtt } = await moveTo(pos, dur);
         S.rtt = S.rtt == null ? rtt : S.rtt * 0.7 + rtt * 0.3;
         // geschätzte Bewegung des Geräts animieren
         S.devFrom = S.dev; S.devTo = pos; S.devT0 = performance.now(); S.devDur = dur;
@@ -248,9 +336,11 @@ async function readDevice(){
     await sleep(3000);
     if (!S.running || performance.now() < S.backoff) continue;
     try {
-      const { data } = await api('GET', '/slider/state');
-      if (typeof data.position === 'number' && performance.now() - S.devT0 > S.devDur + 200) {
-        const p = S.fraction ? data.position * 100 : data.position;
+      if (S.calibrating) continue;
+      const s = await readState();
+      let p = s.pct;
+      if (S.cal && S.cal.useAbs && s.mm != null) p = (s.mm - S.cal.lo) / Math.max(1, S.cal.hi - S.cal.lo) * 100;
+      if (p != null && performance.now() - S.devT0 > S.devDur + 200) {
         S.dev = S.devFrom = S.devTo = clamp(p, 0, 100);
       }
     } catch {}
@@ -379,6 +469,20 @@ $('invert').addEventListener('change', e => { S.invert = e.target.checked; store
 
 $('legacy').checked = store.get('hm_legacy') === '1'; S.fraction = !$('legacy').checked;
 $('legacy').addEventListener('change', e => { S.fraction = !e.target.checked; S.sent = null; store.set('hm_legacy', e.target.checked ? '1' : '0'); });
+
+// Kalibrieren: erst nach zweitem Tippen, weil das Gerät dabei den ganzen Hub abfährt
+let calArmed = 0;
+$('calBtn').addEventListener('click', () => {
+  if (S.calibrating) return;
+  if (performance.now() - calArmed > 4000) {
+    calArmed = performance.now();
+    $('calBtn').textContent = 'Gerät fährt ganz durch – zum Starten nochmal tippen';
+    setTimeout(() => { if (!S.calibrating && performance.now() - calArmed >= 4000) $('calBtn').textContent = 'Hublänge kalibrieren'; }, 4100);
+    return;
+  }
+  calArmed = 0; calibrate();
+});
+$('calReset').addEventListener('click', () => { S.cal = null; store.set('hm_cal_' + S.key, null); S.sent = null; showCal(); });
 
 // ---------- Start ----------
 $('stop').addEventListener('click', stopDevice);
