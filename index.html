@@ -114,6 +114,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
       <span>Sendeintervall</span><output id="oRate">100 ms</output>
       <input id="sRate" type="range" min="50" max="400" step="10" value="100">
       <label class="chk" style="grid-column:1/-1;margin:4px 0"><input id="invert" type="checkbox"> Richtung umkehren</label>
+      <label class="chk" style="grid-column:1/-1;margin:4px 0"><input id="legacy" type="checkbox"> Altes Positionsformat 0–100 (nur falls der Schlitten sich kaum bewegt)</label>
     </div>
   </details>
 </section>
@@ -135,7 +136,7 @@ const S = {
   sent: null, sentAt: 0, // zuletzt gesendet
   dev: 50, devFrom: 50, devTo: 50, devT0: 0, devDur: 1, // geschätzte Geräteposition
   dragging: false, backoff: 0, rtt: null,
-  min: 0, max: 100, tiltSpan: 30, moveCm: 20, axis: 'y', rate: 100, invert: false,
+  min: 0, max: 100, tiltSpan: 30, moveCm: 20, axis: 'y', rate: 100, invert: false, fraction: true,
   tiltCenter: null, lastBeta: null,
   mv: { v: 0, x: 0, t: 0 }
 };
@@ -223,7 +224,9 @@ async function sendLoop(){
     if (S.sent === null || Math.abs(pos - S.sent) >= 1) {
       const dur = Math.round(clamp(now - S.sentAt, S.rate, 600));
       try {
-        const { rtt } = await api('PUT', '/hdsp/xpt', { position: pos, duration: dur, stopOnTarget: true, immediateResponse: true });
+        // Neuere Firmware erwartet die Position als Anteil 0–1 (0,37 = 37 %), ältere als 0–100
+        const apiPos = S.fraction ? Math.round(pos) / 100 : pos;
+        const { rtt } = await api('PUT', '/hdsp/xpt', { position: apiPos, duration: dur, stopOnTarget: true, immediateResponse: true });
         S.rtt = S.rtt == null ? rtt : S.rtt * 0.7 + rtt * 0.3;
         // geschätzte Bewegung des Geräts animieren
         S.devFrom = S.dev; S.devTo = pos; S.devT0 = performance.now(); S.devDur = dur;
@@ -247,7 +250,8 @@ async function readDevice(){
     try {
       const { data } = await api('GET', '/slider/state');
       if (typeof data.position === 'number' && performance.now() - S.devT0 > S.devDur + 200) {
-        S.dev = S.devFrom = S.devTo = data.position;
+        const p = S.fraction ? data.position * 100 : data.position;
+        S.dev = S.devFrom = S.devTo = clamp(p, 0, 100);
       }
     } catch {}
   }
@@ -372,6 +376,9 @@ $('axis').value = store.get('hm_axis') || 'y'; S.axis = $('axis').value;
 $('axis').addEventListener('change', e => { S.axis = e.target.value; store.set('hm_axis', S.axis); });
 $('invert').checked = store.get('hm_invert') === '1'; S.invert = $('invert').checked;
 $('invert').addEventListener('change', e => { S.invert = e.target.checked; store.set('hm_invert', S.invert ? '1' : '0'); });
+
+$('legacy').checked = store.get('hm_legacy') === '1'; S.fraction = !$('legacy').checked;
+$('legacy').addEventListener('change', e => { S.fraction = !e.target.checked; S.sent = null; store.set('hm_legacy', e.target.checked ? '1' : '0'); });
 
 // ---------- Start ----------
 $('stop').addEventListener('click', stopDevice);
