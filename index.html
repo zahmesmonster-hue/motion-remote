@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101418">
+<title>Handy Motion</title>
+<style>
+:root{--bg:#101418;--panel:#1a2027;--line:#2a323b;--ink:#eef2f5;--mute:#8b97a3;--acc:#ff5a7a;--ok:#3ddc97;--warn:#ffb347}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hidden{display:none!important}
+h1{font-size:26px;margin:0 0 6px}
+p.sub{color:var(--mute);margin:0 0 22px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:12px;background:var(--panel);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.primary{background:var(--acc);color:#fff;font-weight:600}
+button.on{background:var(--acc);color:#fff}
+input[type=text]{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:18px;letter-spacing:.04em}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--mute);margin:12px 0}
+#login{max-width:420px;margin:0 auto;padding:40px 20px}
+#login button.primary{width:100%;margin-top:14px}
+#msg{margin-top:14px;min-height:1.4em;color:var(--warn)}
+/* Steuerung */
+#app{display:flex;flex-direction:column;height:100dvh;padding:12px 14px;gap:10px}
+.top{display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.dot.ok{background:var(--ok)}.dot.err{background:var(--acc)}
+#status{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modes button{font-size:14px;padding:0 6px}
+.stage{flex:1;display:flex;gap:14px;min-height:0}
+.track{position:relative;flex:1;max-width:190px;margin:0 auto;border-radius:24px;background:linear-gradient(#202831,#161b21);border:1px solid var(--line);touch-action:none;overflow:hidden}
+.rail{position:absolute;left:50%;top:18px;bottom:18px;width:6px;margin-left:-3px;border-radius:3px;background:#0b0e11}
+.range{position:absolute;left:50%;width:14px;margin-left:-7px;border-radius:7px;background:rgba(255,90,122,.18)}
+.sleeve{position:absolute;left:14%;right:14%;height:64px;margin-top:-32px;border-radius:18px;background:linear-gradient(#ff7b95,#e2405f);box-shadow:0 6px 18px rgba(255,90,122,.35),inset 0 1px 0 rgba(255,255,255,.35);display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;pointer-events:none}
+.target{position:absolute;left:6%;right:6%;height:0;border-top:2px dashed rgba(255,255,255,.55);pointer-events:none}
+.ticks{position:absolute;right:8px;top:18px;bottom:18px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--mute);pointer-events:none}
+.side{width:118px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mute);text-align:center;min-height:1.3em}
+#stop{min-height:60px;font-size:20px;font-weight:700;background:#c8102e;color:#fff;letter-spacing:.03em}
+.row{display:flex;gap:8px}.row>*{flex:1}
+details{background:var(--panel);border-radius:12px;padding:4px 14px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)}
+.set{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding-bottom:12px;font-size:14px}
+.set input[type=range]{grid-column:1/-1;width:100%}
+.set output{font-variant-numeric:tabular-nums}
+.set select{grid-column:1/-1;min-height:42px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 10px}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Handy Motion</h1>
+  <p class="sub">Steuere deinen The Handy mit der Bewegung deines Smartphones oder mit dem Finger.</p>
+  <label for="key">Gerätecode (Connection Key)</label>
+  <input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. aB3xY9">
+  <label class="chk"><input id="remember" type="checkbox" checked> Code auf diesem Gerät merken</label>
+  <button id="connect" class="primary">Verbinden</button>
+  <div id="msg" role="status"></div>
+</section>
+
+<section id="app" class="hidden">
+  <div class="top">
+    <span id="dot" class="dot"></span><span id="status">Verbinde …</span>
+    <button id="logout" style="min-height:38px;font-size:14px">Trennen</button>
+  </div>
+
+  <div class="modes" role="group" aria-label="Steuerungsart">
+    <button data-mode="finger" class="on">Finger</button>
+    <button data-mode="tilt">Neigen</button>
+    <button data-mode="move">Bewegen</button>
+  </div>
+
+  <div class="stage">
+    <div class="track" id="track" aria-label="Positionsanzeige, zum Steuern ziehen">
+      <div class="rail"></div>
+      <div class="range" id="rangeBar"></div>
+      <div class="ticks"><span>100</span><span>50</span><span>0</span></div>
+      <div class="target" id="targetLine"></div>
+      <div class="sleeve" id="sleeve">50</div>
+    </div>
+    <div class="side">
+      <div class="stat">Ziel<b id="vTarget">50</b></div>
+      <div class="stat">Gerät<b id="vDevice">–</b></div>
+      <div class="stat">Latenz<b id="vRtt">–</b></div>
+      <button id="calib">Mitte setzen</button>
+    </div>
+  </div>
+  <div class="hint" id="hint">Ziehe den Schlitten mit dem Finger.</div>
+
+  <button id="stop">STOP</button>
+
+  <details>
+    <summary>Einstellungen</summary>
+    <div class="set">
+      <span>Hub min</span><output id="oMin">0 %</output>
+      <input id="sMin" type="range" min="0" max="95" value="0">
+      <span>Hub max</span><output id="oMax">100 %</output>
+      <input id="sMax" type="range" min="5" max="100" value="100">
+      <span>Neigen: Winkel für vollen Hub</span><output id="oTilt">±30°</output>
+      <input id="sTilt" type="range" min="10" max="80" value="30">
+      <span>Bewegen: Weg für vollen Hub</span><output id="oMove">20 cm</output>
+      <input id="sMove" type="range" min="5" max="60" value="20">
+      <span>Bewegen: Achse</span><span></span>
+      <select id="axis">
+        <option value="y">Handy hochkant, hoch/runter bewegen</option>
+        <option value="z">Handy flach, hoch/runter bewegen</option>
+        <option value="x">Handy hochkant, links/rechts bewegen</option>
+      </select>
+      <span>Sendeintervall</span><output id="oRate">100 ms</output>
+      <input id="sRate" type="range" min="50" max="400" step="10" value="100">
+      <label class="chk" style="grid-column:1/-1;margin:4px 0"><input id="invert" type="checkbox"> Richtung umkehren</label>
+    </div>
+  </details>
+</section>
+
+<script>
+{
+const API = 'https://www.handyfeeling.com/api/handy/v2';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+};
+
+// ---------- Zustand ----------
+const S = {
+  key: '', running: false, mode: 'finger',
+  target: 50,            // Wunschposition 0..100 (logisch, vor Hub-Mapping)
+  sent: null, sentAt: 0, // zuletzt gesendet
+  dev: 50, devFrom: 50, devTo: 50, devT0: 0, devDur: 1, // geschätzte Geräteposition
+  dragging: false, backoff: 0, rtt: null,
+  min: 0, max: 100, tiltSpan: 30, moveCm: 20, axis: 'y', rate: 100, invert: false,
+  tiltCenter: null, lastBeta: null,
+  mv: { v: 0, x: 0, t: 0 }
+};
+
+// ---------- API ----------
+async function api(method, path, body){
+  const t0 = performance.now();
+  const r = await fetch(API + path, {
+    method,
+    headers: { 'X-Connection-Key': S.key, 'Accept': 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const rtt = performance.now() - t0;
+  if (r.status === 429) {
+    const reset = Number(r.headers.get('X-RateLimit-Reset')) || 1000;
+    S.backoff = performance.now() + Math.min(reset, 5000);
+    throw new Error('Rate-Limit erreicht – kurz pausiert');
+  }
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error(data?.error?.message || ('HTTP ' + r.status));
+  if (data && data.error) throw new Error(data.error.message || 'Gerätefehler');
+  return { data, rtt };
+}
+
+function setStatus(text, state){
+  $('status').textContent = text;
+  $('dot').className = 'dot' + (state ? ' ' + state : '');
+}
+
+// ---------- Verbinden ----------
+async function connect(){
+  const key = $('key').value.trim();
+  if (!key) { $('msg').textContent = 'Bitte Gerätecode eingeben.'; return; }
+  S.key = key;
+  $('connect').disabled = true; $('msg').textContent = 'Prüfe Verbindung …';
+  try {
+    const { data } = await api('GET', '/connected');
+    if (!data.connected) throw new Error('Gerät ist nicht online. Ist der Handy eingeschaltet und mit dem WLAN verbunden?');
+    await api('PUT', '/mode', { mode: 2 });           // HDSP = direkte Positionssteuerung
+    await api('PUT', '/slide', { min: 0, max: 100 }); // volle Hublänge, Begrenzung machen wir selbst
+    store.set('handyKey', $('remember').checked ? key : null);
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    setStatus('Verbunden · bereit', 'ok');
+    S.running = true; S.sent = null;
+    sendLoop();
+    readDevice();
+  } catch (e) {
+    $('msg').textContent = e.message;
+  } finally { $('connect').disabled = false; }
+}
+
+async function stopDevice(){
+  S.running = false;
+  setMode('finger');
+  try {
+    await api('PUT', '/mode', { mode: 0 });  // HAMP
+    await api('PUT', '/hamp/stop');
+    setStatus('Gestoppt · tippe auf den Schlitten zum Fortsetzen', 'err');
+  } catch (e) { setStatus('Stop-Fehler: ' + e.message, 'err'); }
+}
+
+async function resume(){
+  if (S.running) return;
+  try {
+    await api('PUT', '/mode', { mode: 2 });
+    S.running = true; S.sent = null;
+    setStatus('Verbunden · bereit', 'ok');
+    sendLoop();
+  } catch (e) { setStatus(e.message, 'err'); }
+}
+
+// ---------- Senden ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function mapped(p){ // logische Position -> physische Position inkl. Hubbereich & Umkehr
+  let v = S.invert ? 100 - p : p;
+  return Math.round(S.min + (S.max - S.min) * v / 100);
+}
+
+async function sendLoop(){
+  while (S.running) {
+    const now = performance.now();
+    if (now < S.backoff) { await sleep(S.backoff - now); continue; }
+    const pos = mapped(S.target);
+    if (S.sent === null || Math.abs(pos - S.sent) >= 1) {
+      const dur = Math.round(clamp(now - S.sentAt, S.rate, 600));
+      try {
+        const { rtt } = await api('PUT', '/hdsp/xpt', { position: pos, duration: dur, stopOnTarget: true, immediateResponse: true });
+        S.rtt = S.rtt == null ? rtt : S.rtt * 0.7 + rtt * 0.3;
+        // geschätzte Bewegung des Geräts animieren
+        S.devFrom = S.dev; S.devTo = pos; S.devT0 = performance.now(); S.devDur = dur;
+        S.sent = pos; S.sentAt = now;
+        if ($('dot').className !== 'dot ok') setStatus('Verbunden · bereit', 'ok');
+      } catch (e) {
+        setStatus(e.message, 'err');
+        await sleep(400);
+      }
+    }
+    const wait = S.rate - (performance.now() - now);
+    if (wait > 0) await sleep(wait);
+  }
+}
+
+// gelegentlich echte Position vom Gerät lesen (Abgleich der Schätzung)
+async function readDevice(){
+  while (S.key) {
+    await sleep(3000);
+    if (!S.running || performance.now() < S.backoff) continue;
+    try {
+      const { data } = await api('GET', '/slider/state');
+      if (typeof data.position === 'number' && performance.now() - S.devT0 > S.devDur + 200) {
+        S.dev = S.devFrom = S.devTo = data.position;
+      }
+    } catch {}
+  }
+}
+
+// ---------- Anzeige ----------
+const track = $('track'), sleeve = $('sleeve'), tline = $('targetLine');
+function yFor(p){ // 0 unten, 100 oben
+  const h = track.clientHeight - 36 - 64;
+  return 18 + 32 + h * (1 - p / 100);
+}
+function physToLogical(p){
+  const v = (p - S.min) / Math.max(1, S.max - S.min) * 100;
+  return S.invert ? 100 - v : v;
+}
+function render(){
+  // Schätzung der Geräteposition interpolieren
+  const k = clamp((performance.now() - S.devT0) / S.devDur, 0, 1);
+  S.dev = S.devFrom + (S.devTo - S.devFrom) * k;
+  const devLogical = clamp(physToLogical(S.dev), 0, 100);
+  sleeve.style.top = yFor(devLogical) + 'px';
+  sleeve.textContent = Math.round(S.dev);
+  tline.style.top = yFor(S.target) + 'px';
+  $('vTarget').textContent = mapped(S.target);
+  $('vDevice').textContent = S.running ? Math.round(S.dev) : '–';
+  $('vRtt').textContent = S.rtt == null ? '–' : Math.round(S.rtt) + ' ms';
+  const rb = $('rangeBar');
+  rb.style.top = yFor(100) + 'px'; rb.style.height = (yFor(0) - yFor(100)) + 'px';
+  requestAnimationFrame(render);
+}
+
+// ---------- Finger ----------
+function fingerTo(e){
+  const r = track.getBoundingClientRect();
+  const h = r.height - 36 - 64;
+  const y = e.clientY - r.top - 18 - 32;
+  S.target = clamp(100 * (1 - y / h), 0, 100);
+}
+track.addEventListener('pointerdown', e => {
+  if (!S.running) { resume(); }
+  S.dragging = true; track.setPointerCapture(e.pointerId); fingerTo(e);
+});
+track.addEventListener('pointermove', e => { if (S.dragging) fingerTo(e); });
+const endDrag = () => { S.dragging = false; };
+track.addEventListener('pointerup', endDrag);
+track.addEventListener('pointercancel', endDrag);
+
+// ---------- Sensoren ----------
+let sensorsOn = false;
+async function enableSensors(){
+  if (sensorsOn) return true;
+  if (!window.isSecureContext) { $('hint').textContent = 'Bewegungssensoren brauchen HTTPS.'; return false; }
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      if (await DeviceMotionEvent.requestPermission() !== 'granted') throw 0;
+    }
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0;
+    }
+  } catch { $('hint').textContent = 'Zugriff auf Bewegungssensoren wurde verweigert.'; return false; }
+  window.addEventListener('deviceorientation', onOrient);
+  window.addEventListener('devicemotion', onMotion);
+  sensorsOn = true; return true;
+}
+
+function onOrient(e){
+  if (e.beta == null) return;
+  S.lastBeta = e.beta;
+  if (S.mode !== 'tilt' || S.dragging) return;
+  if (S.tiltCenter == null) S.tiltCenter = e.beta;
+  // Handy nach hinten kippen (Oberkante weg von dir) = Schlitten hoch
+  S.target = clamp(50 + (S.tiltCenter - e.beta) / S.tiltSpan * 50, 0, 100);
+}
+
+function onMotion(e){
+  if (S.mode !== 'move' || S.dragging) return;
+  const a = e.acceleration; if (!a) return;
+  const t = e.timeStamp / 1000;
+  const m = S.mv;
+  const dt = m.t ? clamp(t - m.t, 0.001, 0.05) : 0.016; m.t = t;
+  let acc = a[S.axis] || 0;
+  if (Math.abs(acc) < 0.08) acc = 0;           // Rauschen ausblenden
+  m.v = (m.v + acc * dt) * 0.96;               // Geschwindigkeit, gedämpft gegen Drift
+  m.x = (m.x + m.v * dt) * 0.995;              // Weg in m, zieht langsam zur Mitte zurück
+  const half = S.moveCm / 200;                 // halber Hub in m
+  m.x = clamp(m.x, -half, half);
+  S.target = 50 + m.x / half * 50;
+}
+
+async function setMode(mode){
+  if (mode !== 'finger' && !(await enableSensors())) mode = 'finger';
+  S.mode = mode;
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  if (mode === 'tilt') { S.tiltCenter = S.lastBeta; }
+  if (mode === 'move') { S.mv = { v: 0, x: 0, t: 0 }; S.target = 50; }
+  $('hint').textContent = {
+    finger: 'Ziehe den Schlitten mit dem Finger.',
+    tilt: 'Kippe das Handy vor und zurück. „Mitte setzen“ kalibriert.',
+    move: 'Bewege das Handy ruhig hoch und runter. „Mitte setzen“ nullt.'
+  }[mode];
+  $('calib').disabled = mode === 'finger';
+}
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { resume(); setMode(b.dataset.mode); }));
+$('calib').addEventListener('click', () => {
+  if (S.mode === 'tilt') S.tiltCenter = S.lastBeta;
+  if (S.mode === 'move') { S.mv = { v: 0, x: 0, t: 0 }; S.target = 50; }
+});
+
+// ---------- Einstellungen ----------
+function bind(id, out, fmt, apply){
+  const el = $(id), saved = store.get('hm_' + id);
+  if (saved != null) el.value = saved;
+  const upd = () => { apply(Number(el.value)); $(out).textContent = fmt(el.value); store.set('hm_' + id, el.value); };
+  el.addEventListener('input', upd); upd();
+}
+bind('sMin', 'oMin', v => v + ' %', v => { S.min = v; if (S.max - v < 5) { $('sMax').value = v + 5; $('sMax').dispatchEvent(new Event('input')); } });
+bind('sMax', 'oMax', v => v + ' %', v => { S.max = v; if (v - S.min < 5) { $('sMin').value = v - 5; $('sMin').dispatchEvent(new Event('input')); } });
+bind('sTilt', 'oTilt', v => '±' + v + '°', v => S.tiltSpan = v);
+bind('sMove', 'oMove', v => v + ' cm', v => S.moveCm = v);
+bind('sRate', 'oRate', v => v + ' ms', v => S.rate = v);
+$('axis').value = store.get('hm_axis') || 'y'; S.axis = $('axis').value;
+$('axis').addEventListener('change', e => { S.axis = e.target.value; store.set('hm_axis', S.axis); });
+$('invert').checked = store.get('hm_invert') === '1'; S.invert = $('invert').checked;
+$('invert').addEventListener('change', e => { S.invert = e.target.checked; store.set('hm_invert', S.invert ? '1' : '0'); });
+
+// ---------- Start ----------
+$('stop').addEventListener('click', stopDevice);
+$('logout').addEventListener('click', async () => { await stopDevice(); S.key = ''; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('msg').textContent = ''; });
+$('connect').addEventListener('click', connect);
+$('key').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.running) stopDevice(); });
+const k = store.get('handyKey'); if (k) $('key').value = k;
+requestAnimationFrame(render);
+}
+</script>
+</body>
+</html>
