@@ -7,32 +7,36 @@
 <title>Handy Motion</title>
 <style>
 :root{--bg:#101418;--panel:#1a2027;--line:#2a323b;--ink:#eef2f5;--mute:#8b97a3;--acc:#ff5a7a;--ok:#3ddc97;--warn:#ffb347}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .hidden{display:none!important}
 h1{font-size:26px;margin:0 0 6px}
 p.sub{color:var(--mute);margin:0 0 22px}
 button,input,select{font:inherit;color:inherit}
 button{min-height:46px;border:0;border-radius:12px;background:var(--panel);padding:0 16px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button.primary{background:var(--acc);color:#fff;font-weight:600}
-button.on{background:var(--acc);color:#fff}
+button.primary,button.on{background:var(--acc);color:#fff;font-weight:600}
+button.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px;background:#242c35}
 input[type=text]{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:18px;letter-spacing:.04em}
 label.chk{display:flex;gap:10px;align-items:center;color:var(--mute);margin:12px 0}
 #login{max-width:420px;margin:0 auto;padding:40px 20px}
 #login button.primary{width:100%;margin-top:14px}
 #msg{margin-top:14px;min-height:1.4em;color:var(--warn)}
 /* Steuerung */
-#app{display:flex;flex-direction:column;height:100dvh;padding:12px 14px;gap:10px}
+#app{display:flex;flex-direction:column;min-height:100dvh;padding:12px 14px 24px;gap:10px;max-width:560px;margin:0 auto}
 .top{display:flex;align-items:center;gap:10px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.ok{background:var(--ok)}.dot.err{background:var(--acc)}
 #status{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.code b{color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .modes button{font-size:14px;padding:0 6px}
-.stage{flex:1;display:flex;gap:14px;min-height:0}
+.stage{display:flex;gap:14px;height:min(52dvh,440px);min-height:280px}
 .track{position:relative;flex:1;max-width:190px;margin:0 auto;border-radius:24px;background:linear-gradient(#202831,#161b21);border:1px solid var(--line);touch-action:none;overflow:hidden}
+.track.rec{border-color:var(--acc);box-shadow:0 0 0 2px rgba(255,90,122,.35)}
 .rail{position:absolute;left:50%;top:18px;bottom:18px;width:6px;margin-left:-3px;border-radius:3px;background:#0b0e11}
 .range{position:absolute;left:50%;width:14px;margin-left:-7px;border-radius:7px;background:rgba(255,90,122,.18)}
 .sleeve{position:absolute;left:14%;right:14%;height:64px;margin-top:-32px;border-radius:18px;background:linear-gradient(#ff7b95,#e2405f);box-shadow:0 6px 18px rgba(255,90,122,.35),inset 0 1px 0 rgba(255,255,255,.35);display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;pointer-events:none}
@@ -42,13 +46,32 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--mute);margin:12px
 .stat b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 .hint{font-size:13px;color:var(--mute);text-align:center;min-height:1.3em}
 #stop{min-height:60px;font-size:20px;font-weight:700;background:#c8102e;color:#fff;letter-spacing:.03em}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 details{background:var(--panel);border-radius:12px;padding:4px 14px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)}
 .set{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding-bottom:12px;font-size:14px}
 .set input[type=range]{grid-column:1/-1;width:100%}
 .set output{font-variant-numeric:tabular-nums}
 .set select{grid-column:1/-1;min-height:42px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 10px}
+.full{grid-column:1/-1}
+.note{color:var(--mute);font-size:13px}
+/* Muster */
+.pat{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
+.pat h3{font-size:14px;font-weight:600;color:var(--mute);margin:6px 0 0}
+#recBtn.live{background:var(--acc);color:#fff}
+#recTime{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px}
+.item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .du{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.item button{min-height:36px;min-width:40px;padding:0 10px;font-size:14px;border-radius:8px;background:#242c35}
+.item.now{border-color:var(--acc)}
+.empty{color:var(--mute);font-size:13px;padding:4px 0}
+.save{display:flex;gap:8px}
+.save input{min-height:44px;font-size:16px;letter-spacing:0}
+.set2{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px}
+.set2 input[type=range]{grid-column:1/-1;width:100%}
+.set2 select{min-height:40px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 10px}
 </style>
 </head>
 <body>
@@ -66,8 +89,9 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 <section id="app" class="hidden">
   <div class="top">
     <span id="dot" class="dot"></span><span id="status">Verbinde …</span>
-    <button id="logout" style="min-height:38px;font-size:14px">Trennen</button>
+    <button id="logout" class="sm">Trennen</button>
   </div>
+  <div class="code">Gerätecode: <b id="codeShow">–</b><button id="copyCode" class="sm" aria-label="Gerätecode kopieren">Kopieren</button></div>
 
   <div class="modes" role="group" aria-label="Steuerungsart">
     <button data-mode="finger" class="on">Finger</button>
@@ -94,13 +118,49 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 
   <button id="stop">STOP</button>
 
+  <details id="patPanel" open>
+    <summary>Muster</summary>
+    <div class="pat">
+      <div class="row">
+        <button id="recBtn" style="flex:1">● Aufnehmen</button>
+        <span id="recTime">0,0 s</span>
+      </div>
+      <div class="note">Bewege den Schlitten mit Finger, Neigen oder Bewegen – alles wird mitgeschnitten.</div>
+      <div id="saveBox" class="save hidden">
+        <input id="patName" type="text" maxlength="40" placeholder="Name des Musters" aria-label="Name des Musters">
+        <button id="patSave" class="primary">Speichern</button>
+        <button id="patDrop" class="sm" aria-label="Aufnahme verwerfen">✕</button>
+      </div>
+
+      <h3>Gespeicherte Muster</h3>
+      <div id="patList" class="list"></div>
+
+      <h3>Ablauf</h3>
+      <div id="seqList" class="list"></div>
+      <div class="set2">
+        <span>Wiederholen</span>
+        <select id="repeat" aria-label="Wiederholungen">
+          <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
+          <option value="5">5×</option><option value="10">10×</option><option value="0">Endlos</option>
+        </select>
+        <span>Tempo</span><output id="oSpeed">100 %</output>
+        <input id="sSpeed" type="range" min="25" max="300" step="5" value="100">
+      </div>
+      <div class="row">
+        <button id="seqPlay" class="primary" style="flex:1">▶ Ablauf abspielen</button>
+        <button id="seqClear" class="sm">Leeren</button>
+      </div>
+      <div id="playInfo" class="note"></div>
+    </div>
+  </details>
+
   <details>
     <summary>Einstellungen</summary>
     <div class="set">
-      <span style="grid-column:1/-1">Hublänge (z. B. für The Handy 2 Pro)</span>
-      <button id="calBtn" style="grid-column:1/-1">Hublänge kalibrieren</button>
-      <span id="calRes" style="grid-column:1/-1;color:var(--mute);font-size:13px"></span>
-      <button id="calReset" style="grid-column:1/-1;min-height:40px;font-size:14px">Kalibrierung zurücksetzen</button>
+      <span class="full">Hublänge (z. B. für The Handy 2 Pro)</span>
+      <button id="calBtn" class="full">Hublänge kalibrieren</button>
+      <span id="calRes" class="full note"></span>
+      <button id="calReset" class="full sm">Kalibrierung zurücksetzen</button>
       <span>Hub min</span><output id="oMin">0 %</output>
       <input id="sMin" type="range" min="0" max="95" value="0">
       <span>Hub max</span><output id="oMax">100 %</output>
@@ -117,8 +177,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
       </select>
       <span>Sendeintervall</span><output id="oRate">100 ms</output>
       <input id="sRate" type="range" min="50" max="400" step="10" value="100">
-      <label class="chk" style="grid-column:1/-1;margin:4px 0"><input id="invert" type="checkbox"> Richtung umkehren</label>
-      <label class="chk" style="grid-column:1/-1;margin:4px 0"><input id="legacy" type="checkbox"> Altes Positionsformat 0–100 (nur falls der Schlitten sich kaum bewegt)</label>
+      <label class="chk full" style="margin:4px 0"><input id="invert" type="checkbox"> Richtung umkehren</label>
     </div>
   </details>
 </section>
@@ -128,31 +187,40 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 const API = 'https://www.handyfeeling.com/api/handy/v2';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 };
+const fmtS = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 
 // ---------- Zustand ----------
 const S = {
   key: '', running: false, mode: 'finger',
-  target: 50,            // Wunschposition 0..100 (logisch, vor Hub-Mapping)
-  sent: null, sentAt: 0, // zuletzt gesendet
-  dev: 50, devFrom: 50, devTo: 50, devT0: 0, devDur: 1, // geschätzte Geräteposition
+  target: 50,
+  sent: null, sentAt: 0,
+  dev: 50, devFrom: 50, devTo: 50, devT0: 0, devDur: 1,
   dragging: false, backoff: 0, rtt: null,
-  min: 0, max: 100, tiltSpan: 30, moveCm: 20, axis: 'y', rate: 100, invert: false, fraction: true,
+  min: 0, max: 100, tiltSpan: 30, moveCm: 20, axis: 'y', rate: 100, invert: false,
   tiltCenter: null, lastBeta: null,
-  mv: { v: 0, x: 0, t: 0 }
+  mv: { v: 0, x: 0, t: 0 },
+  cal: null, calibrating: false, abortCal: false,
+  rec: null, pending: null, play: null, speed: 1
 };
 
 // ---------- API ----------
 async function api(method, path, body){
   const t0 = performance.now();
-  const r = await fetch(API + path, {
-    method,
-    headers: { 'X-Connection-Key': S.key, 'Accept': 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined
-  });
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 8000);
+  let r;
+  try {
+    r = await fetch(API + path, {
+      method, signal: ac.signal,
+      headers: { 'X-Connection-Key': S.key, 'Accept': 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (e) { throw new Error(e.name === 'AbortError' ? 'Gerät antwortet nicht' : 'Keine Verbindung zum Server'); }
+  finally { clearTimeout(to); }
   const rtt = performance.now() - t0;
   if (r.status === 429) {
     const reset = Number(r.headers.get('X-RateLimit-Reset')) || 1000;
@@ -165,7 +233,6 @@ async function api(method, path, body){
   if (data && data.error) throw new Error(data.error.message || 'Gerätefehler');
   return { data, rtt };
 }
-
 function setStatus(text, state){
   $('status').textContent = text;
   $('dot').className = 'dot' + (state ? ' ' + state : '');
@@ -184,12 +251,13 @@ async function connect(){
     await api('PUT', '/slide', { min: 0, max: 100 }); // volle Hublänge, Begrenzung machen wir selbst
     store.set('handyKey', $('remember').checked ? key : null);
     try { S.cal = JSON.parse(store.get('hm_cal_' + key)) || null; } catch { S.cal = null; }
+    if (S.cal && S.cal.pLo == null) S.cal = null; // Kalibrierung aus alter Version verwerfen
     showCal();
+    $('codeShow').textContent = key;
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     setStatus('Verbunden · bereit', 'ok');
     S.running = true; S.sent = null;
-    sendLoop();
-    readDevice();
+    sendLoop(); readDevice();
   } catch (e) {
     $('msg').textContent = e.message;
   } finally { $('connect').disabled = false; }
@@ -197,6 +265,7 @@ async function connect(){
 
 async function stopDevice(){
   S.running = false; S.abortCal = true;
+  stopPlay(); if (S.rec) stopRec();
   setMode('finger');
   try {
     await api('PUT', '/mode', { mode: 0 });  // HAMP
@@ -204,51 +273,86 @@ async function stopDevice(){
     setStatus('Gestoppt · tippe auf den Schlitten zum Fortsetzen', 'err');
   } catch (e) { setStatus('Stop-Fehler: ' + e.message, 'err'); }
 }
-
 async function resume(){
-  if (S.running) return;
+  if (S.running) return true;
   try {
     await api('PUT', '/mode', { mode: 2 });
     S.running = true; S.sent = null;
     setStatus('Verbunden · bereit', 'ok');
     sendLoop();
-  } catch (e) { setStatus(e.message, 'err'); }
+    return true;
+  } catch (e) { setStatus(e.message, 'err'); return false; }
 }
 
-// ---------- Senden ----------
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+// ---------- Gerätecode kopieren ----------
+$('copyCode').addEventListener('click', async () => {
+  const btn = $('copyCode');
+  let ok = false;
+  try { await navigator.clipboard.writeText(S.key); ok = true; } catch {
+    const ta = document.createElement('textarea'); ta.value = S.key; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+  }
+  btn.textContent = ok ? 'Kopiert ✓' : 'Nicht möglich';
+  setTimeout(() => { btn.textContent = 'Kopieren'; }, 1500);
+});
 
-// Position 0–100 anfahren. Nach einer Kalibrierung mit längerem Hub in Millimetern (xat),
-// sonst in Prozent (xpt). Neuere Firmware erwartet Prozent als Anteil 0–1, ältere als 0–100.
+// ---------- Fahren ----------
+// Position 0–100 anfahren: nach Kalibrierung mit längerem Hub in Millimetern (xat),
+// sonst in Prozent (xpt, Wert als Anteil 0–1).
 function moveTo(pos, dur){
   const body = { duration: Math.round(dur), stopOnTarget: true, immediateResponse: true };
   if (S.cal && S.cal.useAbs) {
     body.position = Math.round((S.cal.lo + (S.cal.hi - S.cal.lo) * pos / 100) * 10) / 10;
     return api('PUT', '/hdsp/xat', body);
   }
-  body.position = S.fraction ? Math.round(pos) / 100 : pos;
+  body.position = Math.round(pos) / 100;
   return api('PUT', '/hdsp/xpt', body);
 }
-
-// ---------- Kalibrierung ----------
-async function readState(){
-  const { data } = await api('GET', '/slider/state');
-  const pct = typeof data.position === 'number' ? (S.fraction ? data.position * 100 : data.position) : null;
-  const mm = typeof data.positionAbsolute === 'number' ? data.positionAbsolute : null;
-  return { pct, mm };
+function mapped(p){ // logische Position -> physische Position inkl. Hubbereich & Umkehr
+  const v = S.invert ? 100 - p : p;
+  return Math.round(S.min + (S.max - S.min) * v / 100);
 }
-async function waitStill(maxMs = 5000){
-  let prev = null, same = 0, s = null;
+async function sendLoop(){
+  while (S.running) {
+    const now = performance.now();
+    if (now < S.backoff) { await sleep(S.backoff - now); continue; }
+    if (S.calibrating) { await sleep(100); continue; }
+    const pos = mapped(S.target);
+    if (S.sent === null || Math.abs(pos - S.sent) >= 1) {
+      const dur = Math.round(clamp(now - S.sentAt, S.rate, 600));
+      try {
+        const { rtt } = await moveTo(pos, dur);
+        S.rtt = S.rtt == null ? rtt : S.rtt * 0.7 + rtt * 0.3;
+        S.devFrom = S.dev; S.devTo = pos; S.devT0 = performance.now(); S.devDur = dur;
+        S.sent = pos; S.sentAt = now;
+        if ($('dot').className !== 'dot ok' && !S.calibrating) setStatus('Verbunden · bereit', 'ok');
+      } catch (e) { setStatus(e.message, 'err'); await sleep(400); }
+    }
+    const wait = S.rate - (performance.now() - now);
+    if (wait > 0) await sleep(wait);
+  }
+}
+
+// ---------- Position auslesen & Kalibrierung ----------
+async function readMm(){
+  const { data } = await api('GET', '/slide/position/absolute');
+  const v = typeof data.position === 'number' ? data.position : (typeof data.positionAbsolute === 'number' ? data.positionAbsolute : null);
+  return v;
+}
+async function waitStill(maxMs = 6000){
+  let prev = null, same = 0, mm = null;
   const t0 = performance.now();
   while (performance.now() - t0 < maxMs) {
     if (S.abortCal) throw new Error('Kalibrierung abgebrochen');
-    await sleep(250);
-    s = await readState();
-    const v = s.mm ?? s.pct;
-    if (prev != null && v != null && Math.abs(v - prev) < 0.5) { if (++same >= 2) break; } else same = 0;
-    prev = v;
+    await sleep(300);
+    mm = await readMm();
+    if (mm == null) return null;
+    if (prev != null && Math.abs(mm - prev) < 0.5) { if (++same >= 2) break; } else same = 0;
+    prev = mm;
   }
-  return s;
+  return mm;
 }
 async function absTo(mm){
   await api('PUT', '/hdsp/xat', { position: Math.round(mm * 10) / 10, duration: 500, stopOnTarget: true, immediateResponse: true });
@@ -256,35 +360,39 @@ async function absTo(mm){
 }
 async function calibrate(){
   if (S.calibrating) return;
+  stopPlay(); if (S.rec) stopRec();
   S.calibrating = true; S.abortCal = false;
   const btn = $('calBtn'), out = $('calRes');
   btn.disabled = true; btn.textContent = 'Kalibriere …';
   setStatus('Kalibrierung läuft – Gerät fährt den Hub ab', '');
+  const savedCal = S.cal;
   try {
-    if (!S.running) { await api('PUT', '/mode', { mode: 2 }); S.running = true; sendLoop(); }
-    const savedCal = S.cal; S.cal = null;
+    if (!S.running && !(await resume())) throw new Error('Gerät nicht erreichbar');
+    S.cal = null;
     out.textContent = 'Fahre nach ganz unten …';
     await moveTo(0, 1500); const a = await waitStill();
     out.textContent = 'Fahre nach ganz oben …';
     await moveTo(100, 2500); const b = await waitStill();
-    if (a.mm == null || b.mm == null) {
+    if (a == null || b == null) {
       S.cal = savedCal;
-      out.textContent = 'Dein Gerät meldet keine Millimeter-Werte. Es fährt aber in Prozent bereits seinen eigenen vollen Hub.';
+      out.textContent = 'Dein Gerät meldet keine Millimeter-Werte. Es fährt in Prozent bereits seinen eigenen vollen Hub.';
       return;
     }
-    let hi = b.mm, lo = a.mm;
+    let hi = b, lo = a;
     out.textContent = 'Prüfe, ob der Schlitten noch weiter nach oben kann …';
     try {
-      for (let i = 0; i < 14; i++) { const s = await absTo(hi + 5); if (s.mm != null && s.mm > hi + 1) hi = s.mm; else break; }
+      for (let i = 0; i < 16; i++) { const m = await absTo(hi + 5); if (m != null && m > hi + 1) hi = m; else break; }
       out.textContent = 'Prüfe, ob der Schlitten noch weiter nach unten kann …';
-      for (let i = 0; i < 14 && lo > 0; i++) { const s = await absTo(Math.max(0, lo - 5)); if (s.mm != null && s.mm < lo - 1) lo = s.mm; else break; }
-    } catch (e) { if (S.abortCal) throw e; } // Gerät kennt xat nicht: Prozent-Bereich gilt
-    const useAbs = (hi - lo) > (b.mm - a.mm) + 3;
-    S.cal = { lo, hi, useAbs, pctLen: b.mm - a.mm };
+      for (let i = 0; i < 16 && lo > 0; i++) { const m = await absTo(Math.max(0, lo - 5)); if (m != null && m < lo - 1) lo = m; else break; }
+    } catch (e) { if (S.abortCal) throw e; }
+    const useAbs = (hi - lo) > (b - a) + 3;
+    S.cal = { lo, hi, pLo: a, pHi: b, useAbs };
     store.set('hm_cal_' + S.key, JSON.stringify(S.cal));
+    S.sent = null; S.target = 50;
     await moveTo(50, 1200);
     showCal();
   } catch (e) {
+    S.cal = savedCal;
     out.textContent = 'Kalibrierung fehlgeschlagen: ' + e.message;
   } finally {
     S.calibrating = false; S.sent = null;
@@ -297,91 +405,51 @@ function showCal(){
   if (!c) { out.textContent = 'Noch nicht kalibriert. Es wird der Standard-Hub des Geräts genutzt.'; return; }
   const len = (c.hi - c.lo).toFixed(0);
   out.textContent = c.useAbs
-    ? `Gemessener Hub: ${len} mm (vorher nutzbar: ${c.pctLen.toFixed(0)} mm). Ab jetzt wird der volle Hub verwendet.`
+    ? `Gemessener Hub: ${len} mm (vorher nutzbar: ${(c.pHi - c.pLo).toFixed(0)} mm). Ab jetzt wird der volle Hub verwendet.`
     : `Gemessener Hub: ${len} mm. Das Gerät nutzt bereits seinen vollen Hub.`;
 }
-function mapped(p){ // logische Position -> physische Position inkl. Hubbereich & Umkehr
-  let v = S.invert ? 100 - p : p;
-  return Math.round(S.min + (S.max - S.min) * v / 100);
-}
-
-async function sendLoop(){
-  while (S.running) {
-    const now = performance.now();
-    if (now < S.backoff) { await sleep(S.backoff - now); continue; }
-    if (S.calibrating) { await sleep(100); continue; }
-    const pos = mapped(S.target);
-    if (S.sent === null || Math.abs(pos - S.sent) >= 1) {
-      const dur = Math.round(clamp(now - S.sentAt, S.rate, 600));
-      try {
-        const { rtt } = await moveTo(pos, dur);
-        S.rtt = S.rtt == null ? rtt : S.rtt * 0.7 + rtt * 0.3;
-        // geschätzte Bewegung des Geräts animieren
-        S.devFrom = S.dev; S.devTo = pos; S.devT0 = performance.now(); S.devDur = dur;
-        S.sent = pos; S.sentAt = now;
-        if ($('dot').className !== 'dot ok') setStatus('Verbunden · bereit', 'ok');
-      } catch (e) {
-        setStatus(e.message, 'err');
-        await sleep(400);
-      }
-    }
-    const wait = S.rate - (performance.now() - now);
-    if (wait > 0) await sleep(wait);
-  }
-}
-
-// gelegentlich echte Position vom Gerät lesen (Abgleich der Schätzung)
+// gelegentlich echte Position lesen (nur mit Kalibrierung möglich, weil das Gerät Millimeter meldet)
 async function readDevice(){
   while (S.key) {
     await sleep(3000);
-    if (!S.running || performance.now() < S.backoff) continue;
+    if (!S.running || !S.cal || S.calibrating || performance.now() < S.backoff) continue;
     try {
-      if (S.calibrating) continue;
-      const s = await readState();
-      let p = s.pct;
-      if (S.cal && S.cal.useAbs && s.mm != null) p = (s.mm - S.cal.lo) / Math.max(1, S.cal.hi - S.cal.lo) * 100;
-      if (p != null && performance.now() - S.devT0 > S.devDur + 200) {
-        S.dev = S.devFrom = S.devTo = clamp(p, 0, 100);
-      }
+      const mm = await readMm();
+      if (mm == null) continue;
+      const lo = S.cal.useAbs ? S.cal.lo : S.cal.pLo, hi = S.cal.useAbs ? S.cal.hi : S.cal.pHi;
+      const p = (mm - lo) / Math.max(1, hi - lo) * 100;
+      if (performance.now() - S.devT0 > S.devDur + 200) S.dev = S.devFrom = S.devTo = clamp(p, 0, 100);
     } catch {}
   }
 }
 
 // ---------- Anzeige ----------
 const track = $('track'), sleeve = $('sleeve'), tline = $('targetLine');
-function yFor(p){ // 0 unten, 100 oben
-  const h = track.clientHeight - 36 - 64;
-  return 18 + 32 + h * (1 - p / 100);
-}
-function physToLogical(p){
-  const v = (p - S.min) / Math.max(1, S.max - S.min) * 100;
-  return S.invert ? 100 - v : v;
-}
+function yFor(p){ const h = track.clientHeight - 36 - 64; return 18 + 32 + h * (1 - p / 100); }
+function physToLogical(p){ const v = (p - S.min) / Math.max(1, S.max - S.min) * 100; return S.invert ? 100 - v : v; }
 function render(){
-  // Schätzung der Geräteposition interpolieren
-  const k = clamp((performance.now() - S.devT0) / S.devDur, 0, 1);
+  const now = performance.now();
+  tickPlay(now); tickRec(now);
+  const k = clamp((now - S.devT0) / S.devDur, 0, 1);
   S.dev = S.devFrom + (S.devTo - S.devFrom) * k;
-  const devLogical = clamp(physToLogical(S.dev), 0, 100);
-  sleeve.style.top = yFor(devLogical) + 'px';
+  sleeve.style.top = yFor(clamp(physToLogical(S.dev), 0, 100)) + 'px';
   sleeve.textContent = Math.round(S.dev);
   tline.style.top = yFor(S.target) + 'px';
   $('vTarget').textContent = mapped(S.target);
   $('vDevice').textContent = S.running ? Math.round(S.dev) : '–';
   $('vRtt').textContent = S.rtt == null ? '–' : Math.round(S.rtt) + ' ms';
-  const rb = $('rangeBar');
-  rb.style.top = yFor(100) + 'px'; rb.style.height = (yFor(0) - yFor(100)) + 'px';
+  const rb = $('rangeBar'); rb.style.top = yFor(100) + 'px'; rb.style.height = (yFor(0) - yFor(100)) + 'px';
   requestAnimationFrame(render);
 }
 
 // ---------- Finger ----------
 function fingerTo(e){
   const r = track.getBoundingClientRect();
-  const h = r.height - 36 - 64;
-  const y = e.clientY - r.top - 18 - 32;
-  S.target = clamp(100 * (1 - y / h), 0, 100);
+  S.target = clamp(100 * (1 - (e.clientY - r.top - 50) / (r.height - 100)), 0, 100);
 }
 track.addEventListener('pointerdown', e => {
-  if (!S.running) { resume(); }
+  if (!S.running) resume();
+  if (S.play) stopPlay();
   S.dragging = true; track.setPointerCapture(e.pointerId); fingerTo(e);
 });
 track.addEventListener('pointermove', e => { if (S.dragging) fingerTo(e); });
@@ -406,36 +474,31 @@ async function enableSensors(){
   window.addEventListener('devicemotion', onMotion);
   sensorsOn = true; return true;
 }
-
 function onOrient(e){
   if (e.beta == null) return;
   S.lastBeta = e.beta;
-  if (S.mode !== 'tilt' || S.dragging) return;
+  if (S.mode !== 'tilt' || S.dragging || S.play) return;
   if (S.tiltCenter == null) S.tiltCenter = e.beta;
-  // Handy nach hinten kippen (Oberkante weg von dir) = Schlitten hoch
   S.target = clamp(50 + (S.tiltCenter - e.beta) / S.tiltSpan * 50, 0, 100);
 }
-
 function onMotion(e){
-  if (S.mode !== 'move' || S.dragging) return;
+  if (S.mode !== 'move' || S.dragging || S.play) return;
   const a = e.acceleration; if (!a) return;
-  const t = e.timeStamp / 1000;
-  const m = S.mv;
+  const t = e.timeStamp / 1000, m = S.mv;
   const dt = m.t ? clamp(t - m.t, 0.001, 0.05) : 0.016; m.t = t;
   let acc = a[S.axis] || 0;
-  if (Math.abs(acc) < 0.08) acc = 0;           // Rauschen ausblenden
-  m.v = (m.v + acc * dt) * 0.96;               // Geschwindigkeit, gedämpft gegen Drift
-  m.x = (m.x + m.v * dt) * 0.995;              // Weg in m, zieht langsam zur Mitte zurück
-  const half = S.moveCm / 200;                 // halber Hub in m
+  if (Math.abs(acc) < 0.08) acc = 0;
+  m.v = (m.v + acc * dt) * 0.96;
+  m.x = (m.x + m.v * dt) * 0.995;
+  const half = S.moveCm / 200;
   m.x = clamp(m.x, -half, half);
   S.target = 50 + m.x / half * 50;
 }
-
 async function setMode(mode){
   if (mode !== 'finger' && !(await enableSensors())) mode = 'finger';
   S.mode = mode;
   document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  if (mode === 'tilt') { S.tiltCenter = S.lastBeta; }
+  if (mode === 'tilt') S.tiltCenter = S.lastBeta;
   if (mode === 'move') { S.mv = { v: 0, x: 0, t: 0 }; S.target = 50; }
   $('hint').textContent = {
     finger: 'Ziehe den Schlitten mit dem Finger.',
@@ -444,31 +507,169 @@ async function setMode(mode){
   }[mode];
   $('calib').disabled = mode === 'finger';
 }
-document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { resume(); setMode(b.dataset.mode); }));
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { resume(); stopPlay(); setMode(b.dataset.mode); }));
 $('calib').addEventListener('click', () => {
   if (S.mode === 'tilt') S.tiltCenter = S.lastBeta;
   if (S.mode === 'move') { S.mv = { v: 0, x: 0, t: 0 }; S.target = 50; }
 });
 
+// ---------- Muster: Aufnahme ----------
+// Ein Muster ist eine Liste [Zeit in ms, Position 0–100], alle 50 ms ein Punkt.
+let patterns = [];
+try { patterns = JSON.parse(store.get('hm_patterns')) || []; } catch { patterns = []; }
+let seq = [];
+try { seq = JSON.parse(store.get('hm_seq')) || []; } catch { seq = []; }
+const savePatterns = () => store.set('hm_patterns', JSON.stringify(patterns));
+const saveSeq = () => store.set('hm_seq', JSON.stringify(seq));
+const byId = id => patterns.find(p => p.id === id);
+
+function startRec(){
+  stopPlay();
+  S.pending = null; $('saveBox').classList.add('hidden');
+  S.rec = { t0: performance.now(), last: -1e9, pts: [] };
+  $('recBtn').textContent = '■ Aufnahme beenden'; $('recBtn').classList.add('live');
+  track.classList.add('rec');
+}
+function tickRec(now){
+  if (!S.rec) return;
+  const t = now - S.rec.t0;
+  if (t - S.rec.last >= 50) { S.rec.pts.push([Math.round(t), Math.round(S.target * 10) / 10]); S.rec.last = t; }
+  $('recTime').textContent = fmtS(t);
+  if (t > 10 * 60 * 1000) stopRec(); // Sicherheitsgrenze 10 Minuten
+}
+function stopRec(){
+  const r = S.rec; S.rec = null;
+  $('recBtn').textContent = '● Aufnehmen'; $('recBtn').classList.remove('live');
+  track.classList.remove('rec');
+  if (!r || r.pts.length < 4) { $('recTime').textContent = 'Zu kurz'; return; }
+  const t0 = r.pts[0][0];
+  S.pending = r.pts.map(([t, p]) => [t - t0, p]);
+  $('patName').value = 'Muster ' + (patterns.length + 1);
+  $('saveBox').classList.remove('hidden');
+  $('patName').focus(); $('patName').select();
+}
+$('recBtn').addEventListener('click', () => { S.rec ? stopRec() : startRec(); });
+$('patSave').addEventListener('click', () => {
+  if (!S.pending) return;
+  const name = $('patName').value.trim() || ('Muster ' + (patterns.length + 1));
+  const pts = S.pending;
+  patterns.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, dur: pts[pts.length - 1][0], pts });
+  S.pending = null; $('saveBox').classList.add('hidden'); $('recTime').textContent = 'Gespeichert';
+  savePatterns(); renderPatterns();
+});
+$('patName').addEventListener('keydown', e => { if (e.key === 'Enter') $('patSave').click(); });
+$('patDrop').addEventListener('click', () => { S.pending = null; $('saveBox').classList.add('hidden'); $('recTime').textContent = '0,0 s'; });
+
+// ---------- Muster: Liste & Ablauf ----------
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(label, title, fn){ const b = el('button', '', label); b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', fn); return b; }
+
+function renderPatterns(){
+  const box = $('patList'); box.replaceChildren();
+  if (!patterns.length) box.append(el('div', 'empty', 'Noch keine Muster. Tippe auf „Aufnehmen“ und bewege den Schlitten.'));
+  patterns.forEach(p => {
+    const row = el('div', 'item');
+    row.append(el('span', 'nm', p.name), el('span', 'du', fmtS(p.dur)),
+      btn('▶', p.name + ' abspielen', () => startPlay([p.id], 1)),
+      btn('+', p.name + ' zum Ablauf hinzufügen', () => { seq.push(p.id); saveSeq(); renderSeq(); }),
+      btn('✕', p.name + ' löschen', () => {
+        if (row.dataset.armed !== '1') { row.dataset.armed = '1'; row.lastChild.textContent = 'Löschen?'; setTimeout(() => { row.dataset.armed = ''; row.lastChild.textContent = '✕'; }, 3000); return; }
+        stopPlay();
+        patterns = patterns.filter(x => x.id !== p.id); seq = seq.filter(id => id !== p.id);
+        savePatterns(); saveSeq(); renderPatterns(); renderSeq();
+      }));
+    box.append(row);
+  });
+  renderSeq();
+}
+function renderSeq(){
+  seq = seq.filter(id => byId(id));
+  const box = $('seqList'); box.replaceChildren();
+  if (!seq.length) box.append(el('div', 'empty', 'Füge Muster mit „+“ hinzu – in beliebiger Reihenfolge, auch mehrfach.'));
+  let total = 0;
+  seq.forEach((id, i) => {
+    const p = byId(id); total += p.dur;
+    const row = el('div', 'item'); row.dataset.i = i;
+    row.append(el('span', 'du', (i + 1) + '.'), el('span', 'nm', p.name), el('span', 'du', fmtS(p.dur)),
+      btn('↑', 'Nach oben', () => { if (i > 0) { [seq[i - 1], seq[i]] = [seq[i], seq[i - 1]]; saveSeq(); renderSeq(); } }),
+      btn('↓', 'Nach unten', () => { if (i < seq.length - 1) { [seq[i + 1], seq[i]] = [seq[i], seq[i + 1]]; saveSeq(); renderSeq(); } }),
+      btn('✕', 'Aus Ablauf entfernen', () => { seq.splice(i, 1); saveSeq(); renderSeq(); }));
+    box.append(row);
+  });
+  $('seqPlay').disabled = !seq.length;
+  $('seqClear').disabled = !seq.length;
+  if (!S.play) $('playInfo').textContent = seq.length ? 'Gesamtdauer pro Durchlauf: ' + fmtS(total) : '';
+  markPlaying();
+}
+$('seqClear').addEventListener('click', () => { stopPlay(); seq = []; saveSeq(); renderSeq(); });
+
+// ---------- Muster: Abspielen ----------
+function startPlay(ids, reps, fromSeq = false){
+  if (!ids.length) return;
+  if (S.rec) stopRec();
+  resume();
+  S.play = { ids: ids.slice(), reps, round: 1, i: 0, t0: performance.now(), k: 0, fromSeq };
+  $('seqPlay').textContent = '■ Wiedergabe stoppen'; $('seqPlay').classList.remove('primary');
+  setStatus('Wiedergabe läuft', 'ok');
+}
+function stopPlay(){
+  if (!S.play) return;
+  S.play = null;
+  $('seqPlay').textContent = '▶ Ablauf abspielen'; $('seqPlay').classList.add('primary');
+  renderSeq();
+  if (S.running) setStatus('Verbunden · bereit', 'ok');
+}
+function tickPlay(now){
+  const P = S.play; if (!P) return;
+  let p = byId(P.ids[P.i]);
+  if (!p) { stopPlay(); return; }
+  let t = (now - P.t0) * S.speed;
+  if (t >= p.dur) { // nächstes Muster
+    P.i++; P.k = 0; P.t0 = now; t = 0;
+    if (P.i >= P.ids.length) {
+      P.i = 0; P.round++;
+      if (P.reps && P.round > P.reps) { stopPlay(); return; }
+    }
+    p = byId(P.ids[P.i]);
+    markPlaying();
+  }
+  const pts = p.pts;
+  if (P.k >= pts.length - 1 || pts[P.k][0] > t) P.k = 0;
+  while (P.k < pts.length - 2 && pts[P.k + 1][0] <= t) P.k++;
+  const [ta, pa] = pts[P.k], [tb, pb] = pts[Math.min(P.k + 1, pts.length - 1)];
+  S.target = tb > ta ? pa + (pb - pa) * clamp((t - ta) / (tb - ta), 0, 1) : pa;
+  $('playInfo').textContent = `Spielt: ${p.name} · ${fmtS(t)} / ${fmtS(p.dur)} · Durchlauf ${P.round}${P.reps ? ' von ' + P.reps : ' (endlos)'}`;
+}
+function markPlaying(){
+  document.querySelectorAll('#seqList .item').forEach(r => r.classList.toggle('now', !!S.play && S.play.fromSeq && Number(r.dataset.i) === S.play.i));
+}
+$('seqPlay').addEventListener('click', () => {
+  if (S.play) { stopPlay(); return; }
+  startPlay(seq, Number($('repeat').value), true);
+});
+
 // ---------- Einstellungen ----------
 function bind(id, out, fmt, apply){
-  const el = $(id), saved = store.get('hm_' + id);
-  if (saved != null) el.value = saved;
-  const upd = () => { apply(Number(el.value)); $(out).textContent = fmt(el.value); store.set('hm_' + id, el.value); };
-  el.addEventListener('input', upd); upd();
+  const e = $(id), saved = store.get('hm_' + id);
+  if (saved != null) e.value = saved;
+  const upd = () => { apply(Number(e.value)); $(out).textContent = fmt(e.value); store.set('hm_' + id, e.value); };
+  e.addEventListener('input', upd); upd();
 }
 bind('sMin', 'oMin', v => v + ' %', v => { S.min = v; if (S.max - v < 5) { $('sMax').value = v + 5; $('sMax').dispatchEvent(new Event('input')); } });
 bind('sMax', 'oMax', v => v + ' %', v => { S.max = v; if (v - S.min < 5) { $('sMin').value = v - 5; $('sMin').dispatchEvent(new Event('input')); } });
 bind('sTilt', 'oTilt', v => '±' + v + '°', v => S.tiltSpan = v);
 bind('sMove', 'oMove', v => v + ' cm', v => S.moveCm = v);
 bind('sRate', 'oRate', v => v + ' ms', v => S.rate = v);
+bind('sSpeed', 'oSpeed', v => v + ' %', v => {
+  if (S.play) { const now = performance.now(); S.play.t0 = now - (now - S.play.t0) * S.speed / (v / 100); }
+  S.speed = v / 100;
+});
 $('axis').value = store.get('hm_axis') || 'y'; S.axis = $('axis').value;
 $('axis').addEventListener('change', e => { S.axis = e.target.value; store.set('hm_axis', S.axis); });
 $('invert').checked = store.get('hm_invert') === '1'; S.invert = $('invert').checked;
 $('invert').addEventListener('change', e => { S.invert = e.target.checked; store.set('hm_invert', S.invert ? '1' : '0'); });
-
-$('legacy').checked = store.get('hm_legacy') === '1'; S.fraction = !$('legacy').checked;
-$('legacy').addEventListener('change', e => { S.fraction = !e.target.checked; S.sent = null; store.set('hm_legacy', e.target.checked ? '1' : '0'); });
+$('repeat').value = store.get('hm_repeat') || '1';
+$('repeat').addEventListener('change', e => { store.set('hm_repeat', e.target.value); if (S.play && S.play.fromSeq) S.play.reps = Number(e.target.value); });
 
 // Kalibrieren: erst nach zweitem Tippen, weil das Gerät dabei den ganzen Hub abfährt
 let calArmed = 0;
@@ -477,7 +678,7 @@ $('calBtn').addEventListener('click', () => {
   if (performance.now() - calArmed > 4000) {
     calArmed = performance.now();
     $('calBtn').textContent = 'Gerät fährt ganz durch – zum Starten nochmal tippen';
-    setTimeout(() => { if (!S.calibrating && performance.now() - calArmed >= 4000) $('calBtn').textContent = 'Hublänge kalibrieren'; }, 4100);
+    setTimeout(() => { if (!S.calibrating && calArmed && performance.now() - calArmed >= 4000) $('calBtn').textContent = 'Hublänge kalibrieren'; }, 4100);
     return;
   }
   calArmed = 0; calibrate();
@@ -491,6 +692,7 @@ $('connect').addEventListener('click', connect);
 $('key').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.running) stopDevice(); });
 const k = store.get('handyKey'); if (k) $('key').value = k;
+renderPatterns();
 requestAnimationFrame(render);
 }
 </script>
